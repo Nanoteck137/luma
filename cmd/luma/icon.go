@@ -27,6 +27,7 @@ var (
 	iconShadowFlag        bool
 	iconModulesFlag       []string
 	iconFromFlag          string
+	iconClipartFlag       string
 	iconZipFlag           bool
 	iconPreviewFlag       bool
 	iconPrintLinkFlag     bool
@@ -82,6 +83,7 @@ func init() {
 	iconGenerateCmd.Flags().BoolVar(&iconShadowFlag, "shadow", false, "Add a drop shadow to the foreground")
 	iconGenerateCmd.Flags().StringSliceVar(&iconModulesFlag, "modules", nil, "Platforms to generate (default: all)")
 	iconGenerateCmd.Flags().StringVar(&iconFromFlag, "from", "", "Import an icon.kitchen share link or JSON config")
+	iconGenerateCmd.Flags().StringVar(&iconClipartFlag, "clipart", "", "Built-in clipart foreground (play_arrow, star, heart, bolt, check, plus, circle, square)")
 	iconGenerateCmd.Flags().BoolVar(&iconZipFlag, "zip", true, "Write a zip archive next to the generated files")
 	iconGenerateCmd.Flags().BoolVar(&iconPreviewFlag, "preview", true, "Write preview.html")
 	iconGenerateCmd.Flags().BoolVar(&iconCleanFlag, "clean", false, "Remove existing generated platform directories first")
@@ -181,7 +183,21 @@ func runIconGenerate(cmd *cobra.Command, args []string) error {
 	var src *icons.Source
 	var err error
 	name := iconNameFlag
-	if len(args) == 1 {
+
+	if iconClipartFlag != "" {
+		if len(args) == 1 {
+			return fmt.Errorf("provide either a source artwork or --clipart, not both")
+		}
+		src, err = icons.LoadClipart(iconClipartFlag)
+		if err != nil {
+			return err
+		}
+		cfg.Values.FGType = "clipart"
+		cfg.Values.FGClipart = &icons.Clipart{Set: "default", Icon: iconClipartFlag}
+		if name == "" {
+			name = iconClipartFlag
+		}
+	} else if len(args) == 1 {
 		src, err = icons.LoadSource(args[0])
 		if err != nil {
 			return err
@@ -198,7 +214,7 @@ func runIconGenerate(cmd *cobra.Command, args []string) error {
 			name = cfg.Values.FGClipart.Icon
 		}
 	} else if !strings.EqualFold(cfg.Values.FGType, "none") {
-		return fmt.Errorf("source artwork is required (or import a clipart config with --from)")
+		return fmt.Errorf("source artwork is required (provide a file, --clipart, or a clipart config with --from)")
 	}
 	if name == "" {
 		name = "app"

@@ -72,6 +72,19 @@ luma icon generate material.svg \
   --glyph-sizes 24,48 \
   --glyph-padding 10
 
+# Fully explicit config: clipart, gradient circle, padding, and shadow
+luma icon generate \
+  --clipart play_arrow \
+  --name watchbook \
+  --gradient '#22d3ee@0.097,#3b82f6@0.669,#8b5cf6@0.944' \
+  --gradient-angle 45 \
+  --shape circle \
+  --padding 12 \
+  --fg-color '#ffffff' \
+  --shadow \
+  --modules all \
+  --clean
+
 # Import styling from an icon.kitchen share link
 luma icon generate --from 'https://icon.kitchen/i/...' --name my-app
 
@@ -87,7 +100,8 @@ luma icon link icon.json
 | `-o, --output` | Output directory (default `dist/icons`) |
 | `-n, --name` | App name, used for filenames and metadata |
 | `--background` | Solid color, or comma-separated gradient stops |
-| `--gradient` | Gradient stops, e.g. `#22d3ee,#3b82f6,#8b5cf6` |
+| `--gradient` | Gradient stops, e.g. `#22d3ee,#3b82f6,#8b5cf6` or `#22d3ee@0.097,#3b82f6@0.669` |
+| `--clipart` | Built-in foreground clipart (`play_arrow`, `star`, `heart`, `bolt`, `check`, `plus`, `circle`, `square`) |
 | `--gradient-angle` | Gradient angle in degrees (default `45`) |
 | `--shape` | `square`, `rounded`, or `circle` |
 | `--radius` | Rounded-corner radius as a percentage |
