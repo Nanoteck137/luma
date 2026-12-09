@@ -37,13 +37,8 @@ var (
 )
 
 var iconCmd = &cobra.Command{
-	Use:   "icon",
+	Use:   "icon [source]",
 	Short: "Generate application icons for mobile, desktop, and web",
-}
-
-var iconGenerateCmd = &cobra.Command{
-	Use:   "generate [source]",
-	Short: "Generate an app icon bundle",
 	Long: `Generate a complete app icon bundle from an SVG, PNG, JPEG, or GIF.
 
 The command writes platform-ready assets for iOS, Android (including adaptive
@@ -54,33 +49,32 @@ and TV icons), the web, macOS (.icns), Windows (.ico), and Linux.
 }
 
 func init() {
-	iconGenerateCmd.Flags().StringVarP(&iconOutputFlag, "output", "o", "dist/icons", "Output directory")
-	iconGenerateCmd.Flags().StringVarP(&iconNameFlag, "name", "n", "", "App name (defaults to the artwork filename)")
-	iconGenerateCmd.Flags().StringVar(&iconBackgroundFlag, "background", "", "Background color, or comma-separated gradient stops")
-	iconGenerateCmd.Flags().StringVar(&iconGradientFlag, "gradient", "", "Gradient stops (e.g. '#22d3ee,#3b82f6,#8b5cf6')")
-	iconGenerateCmd.Flags().Float64Var(&iconGradientAngleFlag, "gradient-angle", 45, "Gradient angle in degrees")
-	iconGenerateCmd.Flags().StringVar(&iconShapeFlag, "shape", "square", "Background shape: square, rounded, or circle")
-	iconGenerateCmd.Flags().Float64Var(&iconRadiusFlag, "radius", 22, "Rounded-corner radius as a percentage of the icon size")
-	iconGenerateCmd.Flags().Float64Var(&iconPaddingFlag, "padding", 12, "Padding around the foreground as a percentage")
-	iconGenerateCmd.Flags().Float64Var(&iconPaddingTopFlag, "padding-top", 12, "Top padding percentage")
-	iconGenerateCmd.Flags().Float64Var(&iconPaddingRightFlag, "padding-right", 12, "Right padding percentage")
-	iconGenerateCmd.Flags().Float64Var(&iconPaddingBottomFlag, "padding-bottom", 12, "Bottom padding percentage")
-	iconGenerateCmd.Flags().Float64Var(&iconPaddingLeftFlag, "padding-left", 12, "Left padding percentage")
-	iconGenerateCmd.Flags().StringVar(&iconEffectsFlag, "effects", "", "Foreground effects (for example 'shadow' or 'none')")
-	iconGenerateCmd.Flags().StringVar(&iconFGColorFlag, "fg-color", "", "Foreground tint color")
-	iconGenerateCmd.Flags().BoolVar(&iconShadowFlag, "shadow", false, "Add a drop shadow to the foreground")
-	iconGenerateCmd.Flags().StringSliceVar(&iconModulesFlag, "modules", nil, "Platforms to generate (default: all)")
-	iconGenerateCmd.Flags().StringVar(&iconClipartFlag, "clipart", "", "Built-in clipart foreground (play_arrow, star, heart, bolt, check, plus, circle, square)")
-	iconGenerateCmd.Flags().BoolVar(&iconZipFlag, "zip", true, "Write a zip archive next to the generated files")
-	iconGenerateCmd.Flags().BoolVar(&iconPreviewFlag, "preview", true, "Write preview.html")
-	iconGenerateCmd.Flags().BoolVar(&iconCleanFlag, "clean", false, "Remove existing generated platform directories first")
-	iconGenerateCmd.Flags().BoolVar(&iconTrimFlag, "trim", false, "Trim transparent margins around the foreground")
-	iconGenerateCmd.Flags().Float64Var(&iconGlyphPaddingFlag, "glyph-padding", 0, "Padding around UI glyphs as a percentage")
-	iconGenerateCmd.Flags().IntSliceVar(&iconUISizesFlag, "sizes", nil, "UI composed PNG sizes (default: 16,24,32,48,64,96,128,192,256,512)")
-	iconGenerateCmd.Flags().IntSliceVar(&iconUIGlyphSizesFlag, "glyph-sizes", nil, "UI glyph PNG sizes (default: 24,48,96,192)")
-	iconGenerateCmd.Flags().BoolVar(&iconKeepColorsFlag, "keep-colors", false, "Keep source colors instead of applying --fg-color")
+	iconCmd.Flags().StringVarP(&iconOutputFlag, "output", "o", "dist/icons", "Output directory")
+	iconCmd.Flags().StringVarP(&iconNameFlag, "name", "n", "", "App name (defaults to the artwork filename)")
+	iconCmd.Flags().StringVar(&iconBackgroundFlag, "background", "", "Background color, or comma-separated gradient stops")
+	iconCmd.Flags().StringVar(&iconGradientFlag, "gradient", "", "Gradient stops (e.g. '#22d3ee,#3b82f6,#8b5cf6')")
+	iconCmd.Flags().Float64Var(&iconGradientAngleFlag, "gradient-angle", 45, "Gradient angle in degrees")
+	iconCmd.Flags().StringVar(&iconShapeFlag, "shape", "square", "Background shape: square, rounded, or circle")
+	iconCmd.Flags().Float64Var(&iconRadiusFlag, "radius", 22, "Rounded-corner radius as a percentage of the icon size")
+	iconCmd.Flags().Float64Var(&iconPaddingFlag, "padding", 12, "Padding around the foreground as a percentage")
+	iconCmd.Flags().Float64Var(&iconPaddingTopFlag, "padding-top", 12, "Top padding percentage")
+	iconCmd.Flags().Float64Var(&iconPaddingRightFlag, "padding-right", 12, "Right padding percentage")
+	iconCmd.Flags().Float64Var(&iconPaddingBottomFlag, "padding-bottom", 12, "Bottom padding percentage")
+	iconCmd.Flags().Float64Var(&iconPaddingLeftFlag, "padding-left", 12, "Left padding percentage")
+	iconCmd.Flags().StringVar(&iconEffectsFlag, "effects", "", "Foreground effects (for example 'shadow' or 'none')")
+	iconCmd.Flags().StringVar(&iconFGColorFlag, "fg-color", "", "Foreground tint color")
+	iconCmd.Flags().BoolVar(&iconShadowFlag, "shadow", false, "Add a drop shadow to the foreground")
+	iconCmd.Flags().StringSliceVar(&iconModulesFlag, "modules", nil, "Outputs to generate (default: all)")
+	iconCmd.Flags().StringVar(&iconClipartFlag, "clipart", "", "Built-in clipart foreground (play_arrow, star, heart, bolt, check, plus, circle, square)")
+	iconCmd.Flags().BoolVar(&iconZipFlag, "zip", true, "Write a zip archive next to the generated files")
+	iconCmd.Flags().BoolVar(&iconPreviewFlag, "preview", true, "Write preview.html")
+	iconCmd.Flags().BoolVar(&iconCleanFlag, "clean", false, "Remove existing generated platform directories first")
+	iconCmd.Flags().BoolVar(&iconTrimFlag, "trim", false, "Trim transparent margins around the foreground")
+	iconCmd.Flags().Float64Var(&iconGlyphPaddingFlag, "glyph-padding", 0, "Padding around UI glyphs as a percentage")
+	iconCmd.Flags().IntSliceVar(&iconUISizesFlag, "sizes", nil, "UI composed PNG sizes (default: 16,24,32,48,64,96,128,192,256,512)")
+	iconCmd.Flags().IntSliceVar(&iconUIGlyphSizesFlag, "glyph-sizes", nil, "UI glyph PNG sizes (default: 24,48,96,192)")
+	iconCmd.Flags().BoolVar(&iconKeepColorsFlag, "keep-colors", false, "Keep source colors instead of applying --fg-color")
 
-	iconCmd.AddCommand(iconGenerateCmd)
 	rootCmd.AddCommand(iconCmd)
 }
 

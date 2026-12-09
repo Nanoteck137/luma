@@ -8,7 +8,7 @@ set -eu
 
 LUMA="${LUMA:-luma}"
 
-"$LUMA" icon generate \
+"$LUMA" icon \
   --clipart play_arrow \
   --name watchbook \
   --gradient '#22d3ee@0.097,#3b82f6@0.669,#8b5cf6@0.944' \

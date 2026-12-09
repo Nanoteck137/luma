@@ -37,7 +37,7 @@ nix build .
 ## Quick start
 
 ```sh
-luma icon generate logo.svg --name my-app
+luma icon logo.svg --name my-app
 ```
 
 By default the bundle is written to `dist/icons`.
@@ -46,10 +46,10 @@ By default the bundle is written to `dist/icons`.
 
 ```sh
 # Solid background
-luma icon generate logo.svg --name my-app --background '#3b82f6'
+luma icon logo.svg --name my-app --background '#3b82f6'
 
 # Gradient, circle background, padding, and shadow
-luma icon generate logo.svg \
+luma icon logo.svg \
   --name my-app \
   --background '#22d3ee,#3b82f6,#8b5cf6' \
   --gradient-angle 45 \
@@ -58,13 +58,13 @@ luma icon generate logo.svg \
   --shadow
 
 # Only selected platforms
-luma icon generate logo.svg --modules android,ios,web
+luma icon logo.svg --modules android,ios,web
 
 # Frontend SVG + PNG icons and a transparent glyph
-luma icon generate logo.svg --modules ui --name watchbook
+luma icon logo.svg --modules ui --name watchbook
 
 # Custom UI sizes, trimmed glyphs, and glyph padding
-luma icon generate material.svg \
+luma icon material.svg \
   --modules ui \
   --trim \
   --sizes 24,32,48,64 \
@@ -72,7 +72,7 @@ luma icon generate material.svg \
   --glyph-padding 10
 
 # Fully explicit config: clipart, gradient circle, padding, and shadow
-luma icon generate \
+luma icon \
   --clipart play_arrow \
   --name watchbook \
   --gradient '#22d3ee@0.097,#3b82f6@0.669,#8b5cf6@0.944' \
