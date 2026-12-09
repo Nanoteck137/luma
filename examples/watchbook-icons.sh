@@ -1,11 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
-# Flag-only equivalent of the Watchbook icon.kitchen config.
+# Full icon configuration for Watchbook.
 #
-# The original link used modules android,ios,web,androidtv. Use
-# --modules android,ios,web,androidtv if you want that exact set instead.
-#
+# Use --modules android,ios,web,androidtv for the app-platform set only.
 # Gradient stop positions are preserved with @position.
 
 LUMA="${LUMA:-luma}"

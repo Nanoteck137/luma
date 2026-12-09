@@ -10,8 +10,6 @@ func TestRenderCircleGradient(t *testing.T) {
 	cfg.Values.BGType = "gradient"
 	cfg.Values.BGGradient, _ = ParseGradientStops("#22d3ee,#3b82f6,#8b5cf6")
 	cfg.Values.BGShape = "circle"
-	cfg.Values.FGType = "clipart"
-	cfg.Values.FGClipart = &Clipart{Icon: "play_arrow"}
 	cfg.Values.FGEffects = "shadow"
 
 	src, err := LoadClipart("play_arrow")
@@ -44,7 +42,6 @@ func TestRenderSquareIsOpaque(t *testing.T) {
 	cfg.Values.BGType = "solid"
 	cfg.Values.BGColor = "#000000"
 	cfg.Values.BGShape = "square"
-	cfg.Values.FGType = "none"
 
 	renderer := NewRenderer(cfg, nil)
 	img, err := renderer.RenderSquare(64)
@@ -63,7 +60,6 @@ func TestRenderTransparentBackground(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.Values.BGType = "transparent"
 	cfg.Values.BGShape = "square"
-	cfg.Values.FGType = "none"
 
 	renderer := NewRenderer(cfg, nil)
 	img, err := renderer.RenderSquare(32)

@@ -2,9 +2,9 @@
 
 A CLI for generating app icon bundles from SVG, PNG, JPEG, or GIF artwork.
 
-luma reproduces the workflow of [icon.kitchen](https://icon.kitchen) from the
-terminal: pick a background, shape, padding, and effects, then export
-platform-ready assets in one command.
+luma is inspired by [icon.kitchen](https://icon.kitchen): pick a background,
+shape, padding, and effects, then export platform-ready assets in one command.
+Everything is configured through CLI flags.
 
 ## Features
 
@@ -18,8 +18,7 @@ platform-ready assets in one command.
   - Windows `.ico`
   - Linux hicolor tree and `.desktop` file
 - **Artwork input**: SVG, PNG, JPEG, and GIF
-- **Styling**: solid, gradient, or mesh backgrounds; square, rounded, or circle shapes; padding; drop shadows
-- **icon.kitchen compatibility**: import a share link or export the current config as one
+- **Styling**: solid or gradient backgrounds; square, rounded, or circle shapes; padding; drop shadows
 - **Preview and packaging**: grouped `preview.html` and an optional zip archive
 
 ## Installation
@@ -84,13 +83,6 @@ luma icon generate \
   --shadow \
   --modules all \
   --clean
-
-# Import styling from an icon.kitchen share link
-luma icon generate --from 'https://icon.kitchen/i/...' --name my-app
-
-# Decode a link to JSON, or encode a JSON config back into a link
-luma icon link 'https://icon.kitchen/i/...'
-luma icon link icon.json
 ```
 
 ### Flags
@@ -116,11 +108,9 @@ luma icon link icon.json
 | `--sizes` | Comma-separated UI composed PNG sizes |
 | `--glyph-sizes` | Comma-separated UI glyph PNG sizes |
 | `--modules` | Outputs to generate, e.g. `android,ios,web` or `ui` (default: all modules) |
-| `--from` | Import an icon.kitchen link or JSON config |
 | `--zip` | Write a zip archive (default `true`) |
 | `--preview` | Write `preview.html` (default `true`) |
 | `--clean` | Remove existing generated platform directories first |
-| `--print-link` | Print an icon.kitchen share link for the config |
 | `--json` | Output command results as JSON |
 
 ### Output layout

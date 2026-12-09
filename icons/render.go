@@ -1,7 +1,6 @@
 package icons
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
@@ -59,7 +58,7 @@ func (r *Renderer) render(w, h int) (*image.RGBA, error) {
 		draw.DrawMask(canvas, canvas.Bounds(), bg, image.Point{}, mask, image.Point{}, draw.Src)
 	}
 
-	if r.Source == nil || strings.EqualFold(v.FGType, "none") {
+	if r.Source == nil {
 		return canvas, nil
 	}
 
@@ -129,12 +128,6 @@ func (r *Renderer) OpaqueBackground() Color {
 				return stops[0].color
 			}
 		}
-	case "mesh":
-		if v.BGMesh != nil && len(v.BGMesh.Points) > 0 {
-			if c, err := ParseColor(v.BGMesh.Points[0].Color); err == nil && c.A == 255 {
-				return c
-			}
-		}
 	}
 	if c, err := ParseColor(v.BGColor); err == nil && c.A == 255 {
 		return c
@@ -156,15 +149,6 @@ func buildBackground(v Values, w, h int) (image.Image, bool, error) {
 			return solidBackground(v.BGColor)
 		}
 		img, err := linearGradient(w, h, v.BGGradient)
-		if err != nil {
-			return nil, false, err
-		}
-		return img, true, nil
-	case "mesh":
-		if v.BGMesh == nil || len(v.BGMesh.Points) == 0 {
-			return solidBackground(v.BGColor)
-		}
-		img, err := meshGradient(w, h, v.BGMesh)
 		if err != nil {
 			return nil, false, err
 		}
@@ -208,61 +192,6 @@ func linearGradient(w, h int, g *Gradient) (*image.NRGBA, error) {
 			px := float64(x) + 0.5 - cx
 			t := 0.5 + (px*dx+py*dy)/(2*half)
 			img.SetNRGBA(x, y, sampleStops(stops, t))
-		}
-	}
-	return img, nil
-}
-
-func meshGradient(w, h int, mesh *Mesh) (*image.NRGBA, error) {
-	type point struct {
-		x, y float64
-		c    Color
-	}
-	points := make([]point, 0, len(mesh.Points))
-	normalize := false
-	for _, p := range mesh.Points {
-		if p.X > 1 || p.Y > 1 {
-			normalize = true
-		}
-	}
-	for _, p := range mesh.Points {
-		c, err := ParseColor(p.Color)
-		if err != nil {
-			return nil, err
-		}
-		x, y := p.X, p.Y
-		if normalize {
-			x /= 100
-			y /= 100
-		}
-		points = append(points, point{x: x, y: y, c: c})
-	}
-	if len(points) == 0 {
-		return nil, fmt.Errorf("mesh gradient has no points")
-	}
-
-	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := 0; y < h; y++ {
-		py := (float64(y) + 0.5) / float64(h)
-		for x := 0; x < w; x++ {
-			px := (float64(x) + 0.5) / float64(w)
-			var r, g, b, a, total float64
-			for _, p := range points {
-				dx := px - p.x
-				dy := py - p.y
-				weight := 1 / (dx*dx + dy*dy + 0.002)
-				r += float64(p.c.R) * weight
-				g += float64(p.c.G) * weight
-				b += float64(p.c.B) * weight
-				a += float64(p.c.A) * weight
-				total += weight
-			}
-			img.SetNRGBA(x, y, Color{
-				R: clampByte(r / total),
-				G: clampByte(g / total),
-				B: clampByte(b / total),
-				A: clampByte(a / total),
-			})
 		}
 	}
 	return img, nil

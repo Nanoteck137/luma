@@ -152,7 +152,6 @@ func (g *Generator) adaptiveForeground(size int, monochrome bool) (*image.RGBA, 
 func (g *Generator) adaptiveBackground(size int) (*image.RGBA, error) {
 	cfg := g.cfg
 	cfg.Values.BGShape = "square"
-	cfg.Values.FGType = "none"
 	renderer := NewRenderer(cfg, nil)
 	img, err := renderer.RenderSquare(size)
 	if err != nil {

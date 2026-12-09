@@ -14,8 +14,7 @@ var rootCmd = &cobra.Command{
 	Use:   luma.AppName,
 	Short: "Generate application icons for mobile, desktop, and web",
 	Long: `luma generates platform-ready app icon bundles from SVG, PNG, JPEG, or GIF
-artwork. It writes iOS, Android, web, macOS, Windows, and Linux assets, and can
-import styles from icon.kitchen share links.`,
+artwork. It writes iOS, Android, web, macOS, Windows, and Linux assets.`,
 	Version: luma.Version,
 	CompletionOptions: cobra.CompletionOptions{
 		DisableDefaultCmd: true,

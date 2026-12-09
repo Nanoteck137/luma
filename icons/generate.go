@@ -35,7 +35,6 @@ type Result struct {
 	Modules   []string `json:"modules"`
 	Files     []string `json:"files"`
 	ZipPath   string   `json:"zip_path,omitempty"`
-	ShareLink string   `json:"share_link,omitempty"`
 }
 
 // Generate writes an app icon bundle for every configured platform.

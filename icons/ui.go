@@ -190,7 +190,7 @@ func buildComposedSVG(cfg Config, src *Source, name string, size int) (string, e
 	}
 
 	fg := ""
-	if src != nil && !strings.EqualFold(v.FGType, "none") {
+	if src != nil {
 		pad := v.FGPadding
 		padL := float64(size) * pad.Left / 100
 		padR := float64(size) * pad.Right / 100
@@ -301,21 +301,6 @@ func svgBackground(v Values, size int, defs *strings.Builder) (string, bool, str
 		writeSVGLinearGradient(defs, "bg", v.BGGradient.Angle, stops)
 		element := fmt.Sprintf(`<rect width="%d" height="%d" fill="url(#bg)"%s/>`, size, size, clipAttr)
 		return element, true, clipID, nil
-	case "mesh":
-		if v.BGMesh != nil && len(v.BGMesh.Points) >= 2 {
-			first, err := ParseColor(v.BGMesh.Points[0].Color)
-			if err != nil {
-				return "", false, clipID, err
-			}
-			last, err := ParseColor(v.BGMesh.Points[len(v.BGMesh.Points)-1].Color)
-			if err != nil {
-				return "", false, clipID, err
-			}
-			writeSVGLinearGradient(defs, "bg", 45, []gradientStop{{pos: 0, color: first}, {pos: 1, color: last}})
-			element := fmt.Sprintf(`<rect width="%d" height="%d" fill="url(#bg)"%s/>`, size, size, clipAttr)
-			return element, true, clipID, nil
-		}
-		return svgSolidBackground(v, size, clipAttr, clipID)
 	case "transparent", "none":
 		return "", false, clipID, nil
 	default:

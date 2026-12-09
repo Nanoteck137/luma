@@ -64,8 +64,7 @@ func LoadSource(path string) (*Source, error) {
 	return &Source{Name: name, Raster: img}, nil
 }
 
-// LoadClipart loads one of the small built-in clipart icons. It exists mainly
-// for compatibility with icon.kitchen links that use fgType "clipart".
+// LoadClipart loads one of the small built-in clipart icons.
 func LoadClipart(name string) (*Source, error) {
 	svg, ok := clipart[name]
 	if !ok {
