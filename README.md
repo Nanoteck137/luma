@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="branding/luma/icon-512.png" alt="luma icon" width="96" height="96">
+</p>
+
 # luma
 
 A CLI for generating app icon bundles from SVG, PNG, JPEG, or GIF artwork.
@@ -181,6 +185,11 @@ and `--keep-colors` to preserve original source colors. `--trim` removes the
 different built-in margins between the 20px and 24px variants. `--padding`
 controls the glyph size inside composed icons, while `--glyph-padding`
 controls padding in the glyph SVG/PNGs.
+
+## Branding
+
+The official luma mark is the **Sparkle on dark** icon in `branding/luma/`.
+The full platform bundle can be regenerated with `./branding/luma/generate.sh`.
 
 ## Development
 
