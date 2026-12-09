@@ -122,7 +122,7 @@ func (g *Generator) adaptiveForeground(size int, monochrome bool) (*image.RGBA, 
 
 	if monochrome {
 		fg = tintImage(fg, Color{R: 0, G: 0, B: 0, A: 255})
-	} else if strings.EqualFold(g.cfg.Values.FGType, "clipart") && g.cfg.Values.FGColor != "" {
+	} else if g.cfg.Values.FGColor != "" {
 		c, err := ParseColor(g.cfg.Values.FGColor)
 		if err != nil {
 			return nil, err

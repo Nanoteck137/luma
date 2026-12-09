@@ -13,6 +13,7 @@ platform-ready assets in one command.
   - Android legacy, adaptive, monochrome, and Play Store icons
   - Android TV banner
   - Web favicons, PWA icons, maskable icons, and `site.webmanifest`
+  - Frontend SVG and PNG icons, plus transparent glyphs, via the `ui` module
   - macOS `.iconset` and `.icns`
   - Windows `.ico`
   - Linux hicolor tree and `.desktop` file
@@ -60,6 +61,17 @@ luma icon generate logo.svg \
 # Only selected platforms
 luma icon generate logo.svg --modules android,ios,web
 
+# Frontend SVG + PNG icons and a transparent glyph
+luma icon generate logo.svg --modules ui --name watchbook
+
+# Custom UI sizes, trimmed glyphs, and glyph padding
+luma icon generate material.svg \
+  --modules ui \
+  --trim \
+  --sizes 24,32,48,64 \
+  --glyph-sizes 24,48 \
+  --glyph-padding 10
+
 # Import styling from an icon.kitchen share link
 luma icon generate --from 'https://icon.kitchen/i/...' --name my-app
 
@@ -82,9 +94,14 @@ luma icon link icon.json
 | `--padding` | Padding around the foreground as a percentage |
 | `--padding-top/right/bottom/left` | Per-side padding |
 | `--effects` | Foreground effects, e.g. `shadow` |
-| `--fg-color` | Foreground color for clipart |
 | `--shadow` | Add a drop shadow |
-| `--modules` | Platforms to generate (default: all) |
+| `--fg-color` | Foreground tint color |
+| `--keep-colors` | Keep source colors instead of applying `--fg-color` |
+| `--trim` | Trim transparent margins around the foreground |
+| `--glyph-padding` | Padding around UI glyphs as a percentage |
+| `--sizes` | Comma-separated UI composed PNG sizes |
+| `--glyph-sizes` | Comma-separated UI glyph PNG sizes |
+| `--modules` | Outputs to generate, e.g. `android,ios,web` or `ui` (default: all modules) |
 | `--from` | Import an icon.kitchen link or JSON config |
 | `--zip` | Write a zip archive (default `true`) |
 | `--preview` | Write `preview.html` (default `true`) |
@@ -113,6 +130,15 @@ dist/icons/
     icon-512-maskable.png
     site.webmanifest
     README.txt
+  ui/
+    <name>.svg
+    <name>-*.png
+    <name>-glyph.svg
+    <name>-glyph-*.png
+    <name>-glyph-light-*.png
+    <name>-glyph-dark-*.png
+    manifest.json
+    README.txt
   macos/
     AppIcon.icns
     AppIcon.iconset/
@@ -134,6 +160,23 @@ For Android, iOS, web, and Android TV, file names and layout match
 IconKitchen's output. Store assets such as the iOS icons, Play Store icon,
 Apple touch icon, maskable web icons, and Android legacy launcher icon are
 rendered full-bleed so the platform can apply its own mask.
+
+The `ui` module is included in the default `all` set and is meant for frontend
+use. `<name>.svg` is the composed branded icon, while `<name>-glyph.svg` is a
+transparent foreground for inline buttons, navigation, and empty states.
+Built-in clipart glyphs use `currentColor`, so they follow the page's
+light/dark theme. PNG versions are included for both forms, along with
+`manifest.json`, light/dark glyph variants, `--sizes`/`--glyph-sizes`,
+`--trim`, and `--glyph-padding`.
+
+### Material icons
+
+Material icons commonly use `viewBox="0 -960 960 960"`; luma handles that.
+Use the link's `fgColor` or `--fg-color '#ffffff'` to tint monochrome artwork,
+and `--keep-colors` to preserve original source colors. `--trim` removes the
+different built-in margins between the 20px and 24px variants. `--padding`
+controls the glyph size inside composed icons, while `--glyph-padding`
+controls padding in the glyph SVG/PNGs.
 
 ## Development
 

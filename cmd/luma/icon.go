@@ -31,6 +31,11 @@ var (
 	iconPreviewFlag       bool
 	iconPrintLinkFlag     bool
 	iconCleanFlag         bool
+	iconTrimFlag          bool
+	iconGlyphPaddingFlag  float64
+	iconUISizesFlag       []int
+	iconUIGlyphSizesFlag  []int
+	iconKeepColorsFlag    bool
 )
 
 var iconCmd = &cobra.Command{
@@ -73,7 +78,7 @@ func init() {
 	iconGenerateCmd.Flags().Float64Var(&iconPaddingBottomFlag, "padding-bottom", 12, "Bottom padding percentage")
 	iconGenerateCmd.Flags().Float64Var(&iconPaddingLeftFlag, "padding-left", 12, "Left padding percentage")
 	iconGenerateCmd.Flags().StringVar(&iconEffectsFlag, "effects", "", "Foreground effects (for example 'shadow' or 'none')")
-	iconGenerateCmd.Flags().StringVar(&iconFGColorFlag, "fg-color", "", "Foreground color for clipart")
+	iconGenerateCmd.Flags().StringVar(&iconFGColorFlag, "fg-color", "", "Foreground tint color")
 	iconGenerateCmd.Flags().BoolVar(&iconShadowFlag, "shadow", false, "Add a drop shadow to the foreground")
 	iconGenerateCmd.Flags().StringSliceVar(&iconModulesFlag, "modules", nil, "Platforms to generate (default: all)")
 	iconGenerateCmd.Flags().StringVar(&iconFromFlag, "from", "", "Import an icon.kitchen share link or JSON config")
@@ -81,6 +86,11 @@ func init() {
 	iconGenerateCmd.Flags().BoolVar(&iconPreviewFlag, "preview", true, "Write preview.html")
 	iconGenerateCmd.Flags().BoolVar(&iconCleanFlag, "clean", false, "Remove existing generated platform directories first")
 	iconGenerateCmd.Flags().BoolVar(&iconPrintLinkFlag, "print-link", false, "Print an icon.kitchen share link for this config")
+	iconGenerateCmd.Flags().BoolVar(&iconTrimFlag, "trim", false, "Trim transparent margins around the foreground")
+	iconGenerateCmd.Flags().Float64Var(&iconGlyphPaddingFlag, "glyph-padding", 0, "Padding around UI glyphs as a percentage")
+	iconGenerateCmd.Flags().IntSliceVar(&iconUISizesFlag, "sizes", nil, "UI composed PNG sizes (default: 16,24,32,48,64,96,128,192,256,512)")
+	iconGenerateCmd.Flags().IntSliceVar(&iconUIGlyphSizesFlag, "glyph-sizes", nil, "UI glyph PNG sizes (default: 24,48,96,192)")
+	iconGenerateCmd.Flags().BoolVar(&iconKeepColorsFlag, "keep-colors", false, "Keep source colors instead of applying --fg-color")
 
 	iconCmd.AddCommand(iconGenerateCmd)
 	iconCmd.AddCommand(iconLinkCmd)
@@ -148,6 +158,12 @@ func runIconGenerate(cmd *cobra.Command, args []string) error {
 	if cmd.Flags().Changed("fg-color") {
 		cfg.Values.FGColor = iconFGColorFlag
 	}
+	if iconKeepColorsFlag {
+		if cmd.Flags().Changed("fg-color") {
+			return fmt.Errorf("--keep-colors cannot be used with --fg-color")
+		}
+		cfg.Values.FGColor = ""
+	}
 	if cmd.Flags().Changed("shadow") {
 		if iconShadowFlag {
 			cfg.Values.FGEffects = "shadow"
@@ -189,13 +205,17 @@ func runIconGenerate(cmd *cobra.Command, args []string) error {
 	}
 
 	result, err := icons.Generate(icons.Options{
-		Config:    cfg,
-		Source:    src,
-		OutputDir: iconOutputFlag,
-		Name:      name,
-		Zip:       iconZipFlag,
-		Preview:   iconPreviewFlag,
-		Clean:     iconCleanFlag,
+		Config:       cfg,
+		Source:       src,
+		OutputDir:    iconOutputFlag,
+		Name:         name,
+		Zip:          iconZipFlag,
+		Preview:      iconPreviewFlag,
+		Clean:        iconCleanFlag,
+		Trim:         iconTrimFlag,
+		GlyphPadding: iconGlyphPaddingFlag,
+		UISizes:      iconUISizesFlag,
+		UIGlyphSizes: iconUIGlyphSizesFlag,
 	})
 	if err != nil {
 		return err

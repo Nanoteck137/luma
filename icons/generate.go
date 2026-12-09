@@ -15,13 +15,17 @@ import (
 
 // Options controls a full icon export.
 type Options struct {
-	Config    Config
-	Source    *Source
-	OutputDir string
-	Name      string
-	Zip       bool
-	Preview   bool
-	Clean     bool
+	Config       Config
+	Source       *Source
+	OutputDir    string
+	Name         string
+	Zip          bool
+	Preview      bool
+	Clean        bool
+	Trim         bool
+	GlyphPadding float64
+	UISizes      []int
+	UIGlyphSizes []int
 }
 
 // Result describes what was written.
@@ -60,13 +64,36 @@ func Generate(opts Options) (*Result, error) {
 		return nil, fmt.Errorf("creating output directory: %w", err)
 	}
 
+	uiSizes, err := normalizeUISizes(opts.UISizes, uiComposedSizes)
+	if err != nil {
+		return nil, err
+	}
+	glyphSizes, err := normalizeUISizes(opts.UIGlyphSizes, uiGlyphSizes)
+	if err != nil {
+		return nil, err
+	}
+	if opts.GlyphPadding < 0 || opts.GlyphPadding >= 50 {
+		return nil, fmt.Errorf("glyph padding must be between 0 and 50")
+	}
+
+	src := opts.Source
+	if opts.Trim && src != nil {
+		src, err = trimSource(src)
+		if err != nil {
+			return nil, fmt.Errorf("trimming foreground: %w", err)
+		}
+	}
+
 	g := &Generator{
-		cfg:      opts.Config,
-		src:      opts.Source,
-		out:      out,
-		name:     opts.Name,
-		slug:     Slugify(opts.Name),
-		renderer: NewRenderer(opts.Config, opts.Source),
+		cfg:          opts.Config,
+		src:          src,
+		out:          out,
+		name:         opts.Name,
+		slug:         Slugify(opts.Name),
+		renderer:     NewRenderer(opts.Config, src),
+		uiSizes:      uiSizes,
+		uiGlyphSizes: glyphSizes,
+		glyphPadding: opts.GlyphPadding,
 	}
 
 	for _, module := range modules {
@@ -79,6 +106,8 @@ func Generate(opts Options) (*Result, error) {
 			err = g.generateAndroidTV()
 		case "web":
 			err = g.generateWeb()
+		case "ui":
+			err = g.generateUI()
 		case "macos":
 			err = g.generateMacOS()
 		case "windows":
@@ -124,6 +153,9 @@ type Generator struct {
 	slug           string
 	renderer       *Renderer
 	squareRenderer *Renderer
+	uiSizes        []int
+	uiGlyphSizes   []int
+	glyphPadding   float64
 	files          []string
 }
 

@@ -82,7 +82,7 @@ func (r *Renderer) render(w, h int) (*image.RGBA, error) {
 		return nil, err
 	}
 
-	if strings.EqualFold(v.FGType, "clipart") && v.FGColor != "" {
+	if v.FGColor != "" {
 		c, err := ParseColor(v.FGColor)
 		if err != nil {
 			return nil, err

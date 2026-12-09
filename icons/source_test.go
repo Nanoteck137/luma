@@ -64,6 +64,28 @@ func TestLoadSourceSVG(t *testing.T) {
 	}
 }
 
+func TestLoadSourceNegativeViewBox(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "material.svg")
+	data := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><rect x="0" y="-960" width="960" height="960" fill="#ff0000"/></svg>`
+	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := LoadSource(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rendered, err := src.Render(64, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := rendered.RGBAAt(32, 32)
+	if c.A != 255 || c.R != 255 {
+		t.Fatalf("negative viewBox rendered empty or wrong color: %v", c)
+	}
+}
+
 func TestLoadClipartUnknown(t *testing.T) {
 	if _, err := LoadClipart("does_not_exist"); err == nil {
 		t.Fatal("expected an error")

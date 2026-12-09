@@ -2,7 +2,9 @@ package icons
 
 import (
 	"bytes"
+	"encoding/xml"
 	"fmt"
+	"html"
 	"image"
 	"image/color"
 	_ "image/gif"
@@ -20,9 +22,12 @@ import (
 
 // Source is the foreground artwork used to build an icon.
 type Source struct {
-	Name   string
-	Raster image.Image
-	SVG    *oksvg.SvgIcon
+	Name      string
+	Raster    image.Image
+	SVG       *oksvg.SvgIcon
+	SVGData   []byte
+	SVGInner  string
+	IsClipart bool
 }
 
 // LoadSource loads a PNG/JPEG/GIF/SVG file.
@@ -43,7 +48,13 @@ func LoadSource(path string) (*Source, error) {
 			icon.ViewBox.W = 1024
 			icon.ViewBox.H = 1024
 		}
-		return &Source{Name: name, SVG: icon}, nil
+		normalized, normalizedIcon, err := normalizeSVGViewBox(data, icon.ViewBox.X, icon.ViewBox.Y, icon.ViewBox.W, icon.ViewBox.H)
+		if err != nil {
+			return nil, fmt.Errorf("normalizing SVG %s: %w", path, err)
+		}
+		data = normalized
+		icon = normalizedIcon
+		return &Source{Name: name, SVG: icon, SVGData: data, SVGInner: extractSVGInner(data)}, nil
 	}
 
 	img, _, err := image.Decode(bytes.NewReader(data))
@@ -70,7 +81,69 @@ func LoadClipart(name string) (*Source, error) {
 	}
 	icon.ViewBox.W = 24
 	icon.ViewBox.H = 24
-	return &Source{Name: name, SVG: icon}, nil
+	return &Source{Name: name, SVG: icon, SVGData: []byte(svg), SVGInner: extractSVGInner([]byte(svg)), IsClipart: true}, nil
+}
+
+func extractSVGInner(data []byte) string {
+	var doc struct {
+		XMLName  xml.Name
+		InnerXML string `xml:",innerxml"`
+	}
+	if err := xml.Unmarshal(data, &doc); err != nil {
+		return ""
+	}
+	return doc.InnerXML
+}
+
+// normalizeSVGViewBox rewrites a non-zero viewBox origin into a 0-based one.
+// oksvg's SetTarget does not handle negative origins correctly, and Material
+// icons commonly use viewBox="0 -960 960 960".
+func normalizeSVGViewBox(data []byte, x, y, w, h float64) ([]byte, *oksvg.SvgIcon, error) {
+	inner := extractSVGInner(data)
+	if inner == "" {
+		return nil, nil, fmt.Errorf("could not read SVG content")
+	}
+
+	dec := xml.NewDecoder(bytes.NewReader(data))
+	var root xml.StartElement
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, nil, err
+		}
+		if start, ok := tok.(xml.StartElement); ok {
+			root = start
+			break
+		}
+	}
+
+	var b strings.Builder
+	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="`)
+	b.WriteString(svgViewBox(0, 0, w, h))
+	b.WriteString(`"`)
+	for _, attr := range root.Attr {
+		name := attr.Name.Local
+		if name == "xmlns" || name == "width" || name == "height" || name == "viewBox" || name == "x" || name == "y" {
+			continue
+		}
+		b.WriteString(fmt.Sprintf(` %s="%s"`, name, html.EscapeString(attr.Value)))
+	}
+	b.WriteString(">")
+	if x != 0 || y != 0 {
+		b.WriteString(fmt.Sprintf(`<g transform="translate(%s %s)">`, num(-x), num(-y)))
+	}
+	b.WriteString(inner)
+	if x != 0 || y != 0 {
+		b.WriteString("</g>")
+	}
+	b.WriteString("</svg>")
+
+	normalized := []byte(b.String())
+	icon, err := oksvg.ReadIconStream(bytes.NewReader(normalized), oksvg.WarnErrorMode)
+	if err != nil {
+		return nil, nil, err
+	}
+	return normalized, icon, nil
 }
 
 // Render draws the source into a transparent canvas of exactly w x h while

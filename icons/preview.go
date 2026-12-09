@@ -17,6 +17,7 @@ type previewAsset struct {
 	Dimensions string
 	Size       string
 	Small      bool
+	Vector     bool
 	Width      int
 	Height     int
 	rank       int
@@ -55,6 +56,7 @@ var previewModuleOrder = []struct {
 	{"android", "Android", "Launcher icons, adaptive layers, and the Play Store icon."},
 	{"ios", "iOS", "Appiconset for iPhone, iPad, CarPlay, and the App Store."},
 	{"web", "Web", "PWA icons, maskable variants, and browser assets."},
+	{"ui", "UI", "Composed SVG/PNG marks and transparent glyphs for inline UI."},
 	{"androidtv", "Android TV", "Television banner."},
 	{"macos", "macOS", "App icon sizes and the .icns bundle."},
 	{"windows", "Windows", "Icon sizes and the .ico file."},
@@ -87,6 +89,7 @@ var previewPrimaryPaths = map[string][]string{
 var previewExtraLabels = map[string]string{
 	"android": "Android assets",
 	"ios":     "iOS sizes",
+	"ui":      "frontend sizes",
 }
 
 func (g *Generator) writePreview() error {
@@ -130,26 +133,33 @@ func (g *Generator) buildPreviewData() (previewData, error) {
 			return nil
 		}
 
-		if strings.EqualFold(filepath.Ext(rel), ".png") {
-			f, err := os.Open(path)
-			if err != nil {
-				return err
+		ext := strings.ToLower(filepath.Ext(rel))
+		if ext == ".png" || ext == ".svg" {
+			asset := previewAsset{
+				Path:  rel,
+				Label: previewLabel(module, rel),
+				Size:  humanBytes(info.Size()),
 			}
-			cfg, decodeErr := png.DecodeConfig(f)
-			f.Close()
-			if decodeErr != nil {
-				return decodeErr
+			if ext == ".png" {
+				f, err := os.Open(path)
+				if err != nil {
+					return err
+				}
+				cfg, decodeErr := png.DecodeConfig(f)
+				f.Close()
+				if decodeErr != nil {
+					return decodeErr
+				}
+				asset.Dimensions = fmt.Sprintf("%d × %d", cfg.Width, cfg.Height)
+				asset.Small = cfg.Width <= 32 && cfg.Height <= 32
+				asset.Width = cfg.Width
+				asset.Height = cfg.Height
+			} else {
+				asset.Dimensions = "vector"
+				asset.Vector = true
 			}
-			assets[module] = append(assets[module], previewAsset{
-				Path:       rel,
-				Label:      previewLabel(module, rel),
-				Dimensions: fmt.Sprintf("%d × %d", cfg.Width, cfg.Height),
-				Size:       humanBytes(info.Size()),
-				Small:      cfg.Width <= 32 && cfg.Height <= 32,
-				Width:      cfg.Width,
-				Height:     cfg.Height,
-				rank:       previewAssetRank(module, rel, cfg.Width),
-			})
+			asset.rank = previewAssetRank(module, rel, asset.Width)
+			assets[module] = append(assets[module], asset)
 			return nil
 		}
 
@@ -200,7 +210,9 @@ func (g *Generator) buildPreviewData() (previewData, error) {
 			Files:       moduleFiles,
 			Total:       len(moduleAssets),
 		}
-		if order, ok := previewPrimaryPaths[spec.id]; ok {
+		if spec.id == "ui" {
+			section.Primary, section.Extra = splitPreviewUI(moduleAssets)
+		} else if order, ok := previewPrimaryPaths[spec.id]; ok {
 			section.Primary, section.Extra = splitPreviewAssets(moduleAssets, order)
 		} else {
 			section.Primary = moduleAssets
@@ -237,6 +249,46 @@ func splitPreviewAssets(assets []previewAsset, order []string) ([]previewAsset, 
 	}
 
 	extra := make([]previewAsset, 0, len(assets)-len(primary))
+	for _, asset := range assets {
+		if !used[asset.Path] {
+			extra = append(extra, asset)
+		}
+	}
+	return primary, extra
+}
+
+func splitPreviewUI(assets []previewAsset) ([]previewAsset, []previewAsset) {
+	var vectors, composed, glyphs []previewAsset
+	for _, asset := range assets {
+		switch {
+		case asset.Vector:
+			vectors = append(vectors, asset)
+		case strings.Contains(filepath.Base(asset.Path), "-glyph-"):
+			glyphs = append(glyphs, asset)
+		default:
+			composed = append(composed, asset)
+		}
+	}
+
+	sort.SliceStable(composed, func(i, j int) bool { return composed[i].Width > composed[j].Width })
+	sort.SliceStable(glyphs, func(i, j int) bool { return glyphs[i].Width > glyphs[j].Width })
+
+	primary := append([]previewAsset{}, vectors...)
+	if len(composed) > 0 {
+		primary = append(primary, composed[0])
+	}
+	if len(glyphs) > 0 {
+		primary = append(primary, glyphs[0])
+	}
+	if len(composed) > 1 {
+		primary = append(primary, composed[1])
+	}
+
+	used := make(map[string]bool, len(primary))
+	for _, asset := range primary {
+		used[asset.Path] = true
+	}
+	var extra []previewAsset
 	for _, asset := range assets {
 		if !used[asset.Path] {
 			extra = append(extra, asset)
@@ -314,6 +366,18 @@ func previewAssetRank(module, rel string, width int) int {
 			return rank
 		}
 		return 1000 + width
+	case "ui":
+		base := filepath.Base(rel)
+		if strings.HasSuffix(base, "-glyph.svg") {
+			return 1
+		}
+		if strings.HasSuffix(base, ".svg") {
+			return 0
+		}
+		if strings.Contains(base, "-glyph-") {
+			return 2000 + width
+		}
+		return width
 	default:
 		return width
 	}
@@ -372,6 +436,18 @@ const previewTemplateHTML = `<!doctype html>
   --accent-2: #b18cff;
   --shadow: 0 22px 60px rgba(0, 0, 0, .38);
 }
+:root.light {
+  color-scheme: light;
+  --bg: #f4f7fc;
+  --panel: #ffffff;
+  --panel-2: #f8fafd;
+  --border: #d9e0ec;
+  --text: #111827;
+  --muted: #5c6678;
+  --accent: #2563eb;
+  --accent-2: #7c3aed;
+  --shadow: 0 22px 60px rgba(30, 41, 59, .14);
+}
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
@@ -389,6 +465,15 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outli
 main { max-width: 1280px; margin: 0 auto; padding: 56px 28px 96px; }
 header { max-width: 760px; }
 .eyebrow { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+:root.light body {
+  background:
+    radial-gradient(1000px 600px at 15% -10%, rgba(37, 99, 235, .10), transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, rgba(124, 58, 237, .08), transparent 55%),
+    var(--bg);
+}
+:root.light h1 {
+  background: linear-gradient(100deg, #111827 10%, var(--accent) 60%, var(--accent-2));
+}
 h1 {
   margin: 10px 0 8px;
   font-size: clamp(32px, 5vw, 56px);
@@ -410,6 +495,25 @@ h1 {
   font-size: 12px;
 }
 .pill strong { color: var(--text); font-weight: 600; }
+:root.light .pill, :root.light .file { background: rgba(0, 0, 0, .02); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tool-btn {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, .03);
+  color: var(--muted);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.tool-btn:hover { color: var(--text); border-color: rgba(110, 168, 254, .55); }
+.tool-btn.active { color: var(--text); border-color: var(--accent); background: var(--panel-2); }
+:root.light .tool-btn { background: rgba(0, 0, 0, .02); }
+.copy { cursor: pointer; color: var(--accent); margin-left: auto; }
+.copy:hover { text-decoration: underline; }
+body.svg-only .card.raster { display: none; }
 .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .nav a {
   border: 1px solid var(--border);
@@ -459,6 +563,14 @@ h1 {
     linear-gradient(-45deg, transparent 75%, #343d4e 75%);
   background-size: 18px 18px;
   background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+}
+:root.light .thumb {
+  background-color: #e7ecf4;
+  background-image:
+    linear-gradient(45deg, #d4dce8 25%, transparent 25%),
+    linear-gradient(-45deg, #d4dce8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d4dce8 75%),
+    linear-gradient(-45deg, transparent 75%, #d4dce8 75%);
 }
 .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .thumb.pixel img { image-rendering: pixelated; }
@@ -525,6 +637,10 @@ footer code { color: var(--text); }
   <nav class="nav">
     {{range .Sections}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}
   </nav>
+  <div class="toolbar">
+    <button id="theme-toggle" class="tool-btn" type="button">Light</button>
+    <button id="svg-only" class="tool-btn" type="button">SVG only</button>
+  </div>
 </header>
 {{range .Sections}}
 <section class="section" id="{{.ID}}">
@@ -538,7 +654,7 @@ footer code { color: var(--text); }
   </div>
   {{if .Files}}
   <div class="files">
-    {{range .Files}}<a class="file" href="{{.Path}}" title="{{.Path}}" target="_blank" rel="noreferrer"><span class="file-name">{{.Name}}</span><span>{{.Size}}</span></a>{{end}}
+    {{range .Files}}<a class="file" href="{{.Path}}" title="{{.Path}}" target="_blank" rel="noreferrer"><span class="file-name">{{.Name}}</span><span>{{.Size}}</span><span class="copy" data-path="{{.Path}}" title="Copy path">copy</span></a>{{end}}
   </div>
   {{end}}
   {{if .Extra}}
@@ -555,7 +671,54 @@ footer code { color: var(--text); }
 {{end}}
 <footer>Generated by <code>luma icon generate</code></footer>
 </main>
+<script>
+(function () {
+  const root = document.documentElement;
+  const themeButton = document.getElementById('theme-toggle');
+  const svgButton = document.getElementById('svg-only');
+
+  if (localStorage.getItem('luma-preview-theme') === 'light') {
+    root.classList.add('light');
+  }
+  function updateThemeButton() {
+    themeButton.textContent = root.classList.contains('light') ? 'Dark' : 'Light';
+  }
+  updateThemeButton();
+  themeButton.addEventListener('click', function () {
+    root.classList.toggle('light');
+    localStorage.setItem('luma-preview-theme', root.classList.contains('light') ? 'light' : 'dark');
+    updateThemeButton();
+  });
+
+  svgButton.addEventListener('click', function () {
+    const active = document.body.classList.toggle('svg-only');
+    svgButton.classList.toggle('active', active);
+    svgButton.textContent = active ? 'Show all' : 'SVG only';
+  });
+
+  document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', async function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const text = button.dataset.path;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (error) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        textarea.remove();
+      }
+      const previous = button.textContent;
+      button.textContent = 'copied';
+      setTimeout(function () { button.textContent = previous; }, 1200);
+    });
+  });
+})();
+</script>
 </body>
 </html>
-{{define "card"}}<a class="card" href="{{.Path}}" title="{{.Path}}" target="_blank" rel="noreferrer"><div class="thumb{{if .Small}} pixel{{end}}"><img src="{{.Path}}" alt="{{.Label}}" loading="lazy"></div><div class="name">{{.Label}}</div><div class="meta"><span>{{.Dimensions}}</span><span>{{.Size}}</span></div></a>{{end}}
+{{define "card"}}<a class="card {{if .Vector}}vector{{else}}raster{{end}}" href="{{.Path}}" title="{{.Path}}" target="_blank" rel="noreferrer"><div class="thumb{{if .Small}} pixel{{end}}"><img src="{{.Path}}" alt="{{.Label}}" loading="lazy"></div><div class="name">{{.Label}}</div><div class="meta"><span>{{.Dimensions}}</span><span>{{.Size}}</span><span class="copy" data-path="{{.Path}}" title="Copy path">copy</span></div></a>{{end}}
 `

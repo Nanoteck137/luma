@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -82,6 +83,33 @@ func TestNormalizeModules(t *testing.T) {
 	want := []string{"android", "ios", "macos", "windows", "androidtv"}
 	if !reflect.DeepEqual(modules, want) {
 		t.Fatalf("modules = %v, want %v", modules, want)
+	}
+
+	uiModules, err := NormalizeModules([]string{"web-icons"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(uiModules, []string{"ui"}) {
+		t.Fatalf("ui modules = %v, want [ui]", uiModules)
+	}
+
+	all, err := NormalizeModules([]string{"all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(all, AllModules) {
+		t.Fatalf("all modules = %v, want %v", all, AllModules)
+	}
+	if !slices.Contains(all, "ui") {
+		t.Fatalf("all modules should include ui: %v", all)
+	}
+
+	allUI, err := NormalizeModules([]string{"all,ui"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(allUI, AllModules) {
+		t.Fatalf("all,ui modules = %v, want %v", allUI, AllModules)
 	}
 
 	if _, err := NormalizeModules([]string{"nope"}); err == nil {

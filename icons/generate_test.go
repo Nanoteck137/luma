@@ -5,11 +5,13 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
+	"encoding/xml"
 	"image"
 	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -181,6 +183,219 @@ func TestEncodeICOHeader(t *testing.T) {
 	}
 	if !bytes.Equal(data[:6], []byte{0, 0, 1, 0, 1, 0}) {
 		t.Fatalf("ICO header = %v", data[:6])
+	}
+}
+
+func TestGenerateUIModule(t *testing.T) {
+	src, err := LoadClipart("play_arrow")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := DefaultConfig()
+	cfg.Modules = []string{"ui"}
+	cfg.Values.BGType = "gradient"
+	cfg.Values.BGGradient, _ = ParseGradientStops("#22d3ee,#3b82f6,#8b5cf6")
+	cfg.Values.BGShape = "rounded"
+	cfg.Values.FGEffects = "shadow"
+
+	out := t.TempDir()
+	if _, err := Generate(Options{
+		Config:    cfg,
+		Source:    src,
+		OutputDir: out,
+		Name:      "Test App",
+		Preview:   true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	expected := []string{
+		"ui/test-app.svg",
+		"ui/test-app-16.png",
+		"ui/test-app-512.png",
+		"ui/test-app-glyph.svg",
+		"ui/test-app-glyph-96.png",
+		"ui/test-app-glyph-light-96.png",
+		"ui/test-app-glyph-dark-96.png",
+		"ui/manifest.json",
+		"ui/README.txt",
+	}
+	for _, rel := range expected {
+		if _, err := os.Stat(filepath.Join(out, rel)); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+
+	data, err := os.ReadFile(filepath.Join(out, "ui/test-app.svg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct{}
+	if err := xml.Unmarshal(data, &doc); err != nil {
+		t.Fatalf("composed SVG is not well-formed XML: %v", err)
+	}
+	for _, needle := range []string{"<linearGradient", "<clipPath", "<feDropShadow", `fill="#ffffff"`} {
+		if !strings.Contains(string(data), needle) {
+			t.Errorf("composed SVG is missing %q", needle)
+		}
+	}
+
+	glyph, err := os.ReadFile(filepath.Join(out, "ui/test-app-glyph.svg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(glyph), `fill="currentColor"`) {
+		t.Fatal("clipart glyph should use currentColor")
+	}
+
+	checkPNGSize(t, filepath.Join(out, "ui/test-app-512.png"), 512, 512)
+	checkPNGSize(t, filepath.Join(out, "ui/test-app-glyph-96.png"), 96, 96)
+
+	manifestData, err := os.ReadFile(filepath.Join(out, "ui/manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest uiManifest
+	if err := json.Unmarshal(manifestData, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if len(manifest.Composed.PNG) != len(uiComposedSizes) {
+		t.Fatalf("manifest composed PNGs = %d, want %d", len(manifest.Composed.PNG), len(uiComposedSizes))
+	}
+	if manifest.Glyph == nil || len(manifest.Glyph.PNG) != len(uiGlyphSizes) {
+		t.Fatalf("manifest glyph variants = %+v", manifest.Glyph)
+	}
+
+	preview, err := os.ReadFile(filepath.Join(out, "preview.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, needle := range []string{
+		`id="ui"`,
+		`src="ui/test-app.svg"`,
+		`src="ui/test-app-glyph.svg"`,
+		`id="theme-toggle"`,
+		`id="svg-only"`,
+		`data-path="ui/test-app.svg"`,
+	} {
+		if !strings.Contains(string(preview), needle) {
+			t.Errorf("preview is missing %q", needle)
+		}
+	}
+}
+
+func TestGenerateUIOptions(t *testing.T) {
+	src, err := LoadClipart("play_arrow")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := DefaultConfig()
+	cfg.Modules = []string{"ui"}
+
+	out := t.TempDir()
+	if _, err := Generate(Options{
+		Config:       cfg,
+		Source:       src,
+		OutputDir:    out,
+		Name:         "Options",
+		Trim:         true,
+		GlyphPadding: 10,
+		UISizes:      []int{128, 32},
+		UIGlyphSizes: []int{48},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, rel := range []string{
+		"ui/options.svg",
+		"ui/options-32.png",
+		"ui/options-128.png",
+		"ui/options-glyph.svg",
+		"ui/options-glyph-48.png",
+		"ui/options-glyph-light-48.png",
+		"ui/options-glyph-dark-48.png",
+		"ui/manifest.json",
+	} {
+		if _, err := os.Stat(filepath.Join(out, rel)); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(out, "ui/options-16.png")); !os.IsNotExist(err) {
+		t.Fatal("default size should not be generated when --sizes is set")
+	}
+
+	data, err := os.ReadFile(filepath.Join(out, "ui/manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest uiManifest
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if len(manifest.Composed.PNG) != 2 ||
+		manifest.Composed.PNG[0].Size != 32 ||
+		manifest.Composed.PNG[1].Size != 128 {
+		t.Fatalf("manifest composed sizes = %+v", manifest.Composed.PNG)
+	}
+	if manifest.Glyph == nil || len(manifest.Glyph.PNG) != 1 || manifest.Glyph.PNG[0].Size != 48 {
+		t.Fatalf("manifest glyph sizes = %+v", manifest.Glyph)
+	}
+
+	if _, err := Generate(Options{Config: cfg, Source: src, OutputDir: t.TempDir(), Name: "Bad", UISizes: []int{0}}); err == nil {
+		t.Fatal("expected invalid size error")
+	}
+	if _, err := Generate(Options{Config: cfg, Source: src, OutputDir: t.TempDir(), Name: "Bad", GlyphPadding: 60}); err == nil {
+		t.Fatal("expected invalid glyph padding error")
+	}
+}
+
+func TestGenerateUIModuleRaster(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "raster.png")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := image.NewRGBA(image.Rect(0, 0, 24, 16))
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 24; x++ {
+			img.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+		}
+	}
+	if err := png.Encode(f, img); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+
+	src, err := LoadSource(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := DefaultConfig()
+	cfg.Modules = []string{"ui"}
+	cfg.Values.BGType = "transparent"
+
+	out := t.TempDir()
+	if _, err := Generate(Options{
+		Config:    cfg,
+		Source:    src,
+		OutputDir: out,
+		Name:      "Raster",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, rel := range []string{"ui/raster.svg", "ui/raster-glyph.svg"} {
+		data, err := os.ReadFile(filepath.Join(out, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), "data:image/png;base64,") {
+			t.Errorf("%s should embed the raster source as base64", rel)
+		}
 	}
 }
 
