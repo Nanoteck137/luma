@@ -4,7 +4,7 @@ The official luma mark is **Sparkle on dark**.
 
 - Foreground: gradient sparkle (`#22d3ee → #8b5cf6 → #f472b6`)
 - Background: `#0b1020`
-- Shape: rounded square, 22% radius
+- Shape: circle
 - Padding: 20%
 
 ## Files
@@ -29,3 +29,7 @@ The composed SVG and 512px PNG are copied back into this directory.
 
 The saved alternate direction is **Sparkle on sunset**:
 `branding/candidates/sparkle-sunset.svg`.
+
+## Future
+
+- Support generating multiple shape variants (square, rounded, circle) in one run.

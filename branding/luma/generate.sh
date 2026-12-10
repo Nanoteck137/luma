@@ -12,8 +12,7 @@ run_luma() {
 run_luma icon branding/luma/source.svg \
   --name luma \
   --background '#0b1020' \
-  --shape rounded \
-  --radius 22 \
+  --shape circle \
   --padding 20 \
   --modules all \
   --output dist/luma-icons \

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="luma">
 <title>luma</title>
-<defs><clipPath id="shape"><rect width="1024" height="1024" rx="225.28" ry="225.28"/></clipPath></defs>
+<defs><clipPath id="shape"><circle cx="512" cy="512" r="512"/></clipPath></defs>
 <rect width="1024" height="1024" fill="#0b1020" clip-path="url(#shape)"/>
 <g clip-path="url(#shape)"><svg x="204.8" y="204.8" width="614.4" height="614.4" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" color="#ffffff">
   <defs>

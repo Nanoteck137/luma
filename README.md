@@ -188,7 +188,7 @@ controls padding in the glyph SVG/PNGs.
 
 ## Branding
 
-The official luma mark is the **Sparkle on dark** icon in `branding/luma/`.
+The official luma mark is the **Sparkle on dark** icon (circle) in `branding/luma/`.
 The full platform bundle can be regenerated with `./branding/luma/generate.sh`.
 
 ## Development
